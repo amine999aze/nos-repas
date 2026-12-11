@@ -237,6 +237,26 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 .askbar{display:flex;gap:10px;align-items:flex-end;padding-top:10px;border-top:.5px solid var(--line)}
 .askbar textarea{flex:1;resize:none;font:inherit;font-size:17px;padding:12px 16px;border:0;border-radius:22px;background:var(--bg2);max-height:120px;outline:none;color:var(--ink)}
 .ib.send{background:var(--acc);color:#fff;width:46px;height:46px}
+.pimg.gen img{object-fit:cover;background:none}
+.phero{position:relative;margin:2px 0 6px;height:230px;border-radius:22px;overflow:hidden;background:var(--bg2);display:grid;place-items:center}
+.phero img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
+.phero img.gen{object-fit:cover;background:none}
+.phero .dpct{top:12px;left:12px}
+.cap{margin:0 0 4px;font-size:12px;color:var(--ink3);text-align:right}
+.pdet{margin:8px 0 6px}
+.pdn{margin:0;font-size:24px;font-weight:700;letter-spacing:-.025em;line-height:1.15}
+.pdi{margin:4px 0 0;color:var(--ink2);font-size:15.5px}
+.pdp{margin:8px 0 0;font-size:30px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.pdp s{font-size:17px;font-weight:500;color:var(--ink2);margin-left:10px;letter-spacing:0}
+.kv{display:flex;gap:14px;justify-content:space-between;padding:12px 0;border-bottom:.5px solid var(--line);font-size:16px}
+.kv span{color:var(--ink2);flex:none}
+.kv b{font-weight:600;text-align:right}
+details.edit{margin-top:18px}
+details.edit summary{color:var(--ink2);font-size:15px;font-weight:600;cursor:pointer;padding:8px 0;list-style:none}
+details.edit summary::-webkit-details-marker{display:none}
+.act{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:6px 0;padding:12px 14px;border-radius:14px;background:var(--acc2);color:var(--acc);font-size:15.5px;font-weight:600;line-height:1.3}
+.act svg,.actdone svg{width:20px;height:20px;flex:none}
+.actdone{display:flex;align-items:center;gap:8px;margin:6px 0;color:var(--ok);font-size:15px;font-weight:600}
 </style>
 <div class="ov" id="ov"></div>
 <section class="sh" id="sh" role="dialog" aria-modal="true"></section>
@@ -262,6 +282,7 @@ const longDate=d=>JOURS[(d.getDay()+6)%7]+' '+d.getDate()+' '+MOIS[d.getMonth()]
 const SLOTS=[['midi','Midi'],['soir','Soir']];
 const CAT={tajine:'Tajines',couscous:'Couscous & semoule',viande:'Viandes & volailles',poisson:'Poissons',soupe:'Soupes & légumineuses',salade:'Salades & entrées',feculent:'Pâtes, riz & gratins',pain:'Pains & feuilletés',autre:'Autres'};
 const STORES={Colruyt:'#e05a1b',Lidl:'#0050aa',Aldi:'#1c2f6e',Delhaize:'#d4162c',Carrefour:'#1e5bc6',Intermarché:'#d2232a',Luxo:'#b08a2e',TAAJ:'#0f7a5c','Boucherie Deniz':'#a3271f','Halal Centrum':'#2f6b3a','Afghane Boucherie':'#7a2d52','H-food':'#e0a100',Alibaba:'#e25a12',Cora:'#c8102e','Ali Baba Halal':'#9c2f2f','Al Itihad':'#5a3e8c','Maison Boushaba':'#7b1e1e',"Marché d'Orient":'#b5651d',Serdar:'#c2185b',Okay:'#e4002b',Action:'#00539f',Ozer:'#2e7d32',Boucherie:'#8a3a1a',Autre:'#8e8e93'};
+const SADDR={Luxo:'Av. de Lille 2, Liège',TAAJ:'Rue Chaffette 2, Chênée','Boucherie Deniz':'Rue du Grand Puits 89, Herstal','Halal Centrum':'Rue du Moulin 246, Liège',Alibaba:'Rue du Moulin 246, Liège','Afghane Boucherie':'Rue Vinâve 3, Grivegnée',Serdar:'Rue Vinâve 3, Grivegnée','H-food':'Rue Haute Claire 14B, Herstal','Ali Baba Halal':'Pl. Jean Jaurès 33, Herstal','Al Itihad':'Rue du Moulin 8, Liège','Maison Boushaba':'Rue St-Éloi 2, Liège',"Marché d'Orient":'Rue Grétry 12, Liège',Ozer:'Av. de la Croix Rouge 208, Liège',Okay:'Rue Émile Muraille 283, Herstal'};
 const SPICES=['cumin','cannelle','paprika','safran','gingembre','ras el hanout','fenugrec','sel','poivre','sucre glace','levure'];
 const ILL=['fruit','legume','laitier','epicerie'];
 const glyph=(cat,s)=>{s=s||48;return '<svg class="il" width="'+s+'" height="'+s+'" viewBox="0 0 64 64" aria-hidden="true"><use href="#il-'+(CAT[cat]||ILL.includes(cat)?cat:'autre')+'"/></svg>'};
@@ -419,10 +440,11 @@ function pinfo(p){
   if(pct==null&&old&&price&&old>price)pct=Math.round((1-price/old)*100);
   if(!old&&pct&&price&&!/2e|pour|\+/.test(p.deal||''))old=price/(1-pct/100);
   let cat=p.cat;if(!cat){const hit=PCAT.find(([,re])=>re.test(p.product||''));cat=hit?hit[0].replace('legume0','legume'):'epicerie'}
-  return {pct,old,cat}
+  let unit='';if(price&&!/\/\s*(kg|l)\b/i.test(p.price||'')){const w=(String(p.product||'')+' '+String(p.info||'')).match(/(\d+(?:[.,]\d+)?)\s*(kg|g)\b/i);if(w){const kg=parseFloat(w[1].replace(',','.'))/(w[2].toLowerCase()==='g'?1000:1);if(kg>0&&kg<30)unit=euro(price/kg)+'/kg'}}
+  return {pct,old,cat,unit}
 }
 let promoStore='all';
-const pvis=(p,size)=>{const il=glyph(p.cat,size);if(!(p.img&&/^https:\/\//.test(p.img)))return il;return '<span class="pimg" style="width:'+size+'px;height:'+size+'px">'+il+'<img src="'+esc(p.img)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span>'};
+const pvis=(p,size)=>{const il=glyph(p.cat,size);if(!(p.img&&/^https:\/\//.test(p.img)))return il;return '<span class="pimg'+(p.img_generic?' gen':'')+'" style="width:'+size+'px;height:'+size+'px">'+il+'<img src="'+esc(p.img)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span>'};
 function vPromos(){
   const ps=activePromos().map(p=>({...p,...pinfo(p)})),exp=Object.keys(S.promos).length-ps.length,meta=S.meta.promos;
   ps.sort((a,b)=>(b.pct||0)-(a.pct||0));
@@ -433,7 +455,7 @@ function vPromos(){
   const stores=[...new Set(ps.map(p=>p.store))].sort();
   if(stores.length>1)h+='<div class="chips">'+['all',...stores].map(s=>'<button data-a="pstore" data-v="'+esc(s)+'" aria-pressed="'+(promoStore===s)+'">'+(s==='all'?'Tous':'<i style="background:'+(STORES[s]||STORES.Autre)+'"></i>'+esc(s))+'</button>').join('')+'</div>';
   const list=ps.filter(p=>promoStore==='all'||p.store===promoStore);const day=Date.now()-864e5;const fresh=ps.filter(p=>p.ts>day&&p.auto).length<ps.length/2;const MC=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
-  h+=list.length?'<div class="list">'+list.map(p=>'<button class="row prow" data-a="promo" data-id="'+esc(p.id)+'">'+'<span class="pvwrap">'+pvis(p,60)+(p.pct?'<span class="pc'+(p.pct>=35?' hot':p.pct<15?' low':'')+'">-'+p.pct+'%</span>':'')+'</span>'+'<span class="t"><span class="n">'+esc(p.product)+(fresh&&p.ts>day&&p.auto?'<span class="new">Nouveau</span>':'')+'</span><span class="m"><i class="sd" style="background:'+(STORES[p.store]||STORES.Autre)+'"></i>'+esc(p.store)+' · '+(p.until?'jusqu\'au '+pd(p.until).getDate()+' '+MC[pd(p.until).getMonth()]:'date à vérifier')+'</span></span><span class="pr">'+esc(p.price||'')+(p.old?'<s>'+euro(p.old)+'</s>':p.deal&&!/^-?\s*\d+\s*%/.test(p.deal)?'<small>'+esc(p.deal.replace(/\s*\(au lieu de[^)]*\)/,''))+'</small>':'')+'</span></button>').join('')+'</div>':'<p class="empty">Aucune promo en cours pour l\'instant.</p>';
+  h+=list.length?'<div class="list">'+list.map(p=>'<button class="row prow" data-a="promo" data-id="'+esc(p.id)+'">'+'<span class="pvwrap">'+pvis(p,60)+(p.pct?'<span class="pc'+(p.pct>=35?' hot':p.pct<15?' low':'')+'">-'+p.pct+'%</span>':'')+'</span>'+'<span class="t"><span class="n">'+esc(p.product)+(fresh&&p.ts>day&&p.auto?'<span class="new">Nouveau</span>':'')+'</span>'+(p.info?'<span class="m" style="color:var(--ink)">'+esc(p.info)+'</span>':'')+'<span class="m"><i class="sd" style="background:'+(STORES[p.store]||STORES.Autre)+'"></i>'+esc(p.store)+' · '+(p.until?'jusqu\'au '+pd(p.until).getDate()+' '+MC[pd(p.until).getMonth()]:'date à vérifier')+'</span></span><span class="pr">'+esc(p.price||'')+(p.old?'<s>'+euro(p.old)+'</s>':p.deal&&!/^-?\s*\d+\s*%/.test(p.deal)?'<small>'+esc(p.deal.replace(/\s*\(au lieu de[^)]*\)/,''))+'</small>':'')+'</span></button>').join('')+'</div>':'<p class="empty">Aucune promo en cours pour l\'instant.</p>';
   if(exp>0)h+='<button class="tl" data-a="cleanpromos" style="margin-top:8px">Effacer les promos expirées</button>';
   h+='<p class="note">Cherchées automatiquement deux fois par jour dans les magasins autour de Herstal. Vérifie toujours le prix en magasin.</p>';
   return h;
@@ -494,14 +516,23 @@ function sheetSettings(){
 function sheetPromo(id){
   const p=id?S.promos[id]:{store:'Colruyt',product:'',price:'',deal:'',until:''};
   let b='';
-  if(id){const pi={...p,...pinfo(p)};b+='<div class="center" style="margin:4px 0 8px">'+pvis(pi,150)+(pi.pct?'<p class="hname" style="color:var(--acc);margin:8px 0 0">-'+pi.pct+' %</p>':'')+'<p style="margin:2px 0 0;font-size:22px;font-weight:800">'+esc(p.price||'')+(pi.old?' <s style="font-size:15px;font-weight:500;color:var(--ink2)">'+euro(pi.old)+'</s>':'')+'</p><p class="note" style="margin-top:2px">'+esc(p.store)+(p.deal?' · '+esc(p.deal):'')+'</p></div>'}
-  if(id)b+=(ai?bigBtn('promoidea','Quel plat avec cette promo ?',I_IDEA,false,' data-id="'+esc(id)+'"'):'')+bigBtn('promoshop','Ajouter aux courses',I_CART,true,' data-id="'+esc(id)+'"')+(p.url&&/^https:\/\//.test(p.url)?'<p class="note"><a href="'+esc(p.url)+'" target="_blank" rel="noopener" style="color:var(--acc)">Voir la source'+(p.src?' ('+esc(p.src)+')':'')+'</a></p>':'');
+  if(id){const pi={...p,...pinfo(p)};const MC=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+    const hasImg=p.img&&/^https:\/\//.test(p.img);
+    b+='<div class="phero">'+glyph(pi.cat,150)+(hasImg?'<img src="'+esc(p.img)+'" alt="" referrerpolicy="no-referrer" class="'+(p.img_generic?'gen':'')+'" onerror="this.remove()">':'')+(pi.pct?'<span class="dpct'+(pi.pct>=35?' hot':'')+'">-'+pi.pct+'<small>%</small></span>':'')+'</div>';
+    if(hasImg&&p.img_generic)b+='<p class="cap">Photo d\'illustration</p>';
+    b+='<div class="pdet"><p class="pdn">'+esc(p.product)+'</p>'+(p.info?'<p class="pdi">'+esc(p.info)+'</p>':'')+'<p class="pdp">'+esc(p.price||'')+(pi.old?'<s>'+euro(pi.old)+'</s>':'')+'</p>'+(pi.unit?'<p class="pdi">Soit '+pi.unit+'</p>':'')+'</div>';
+    const rows=[];if(p.deal)rows.push(['Offre',p.deal]);rows.push(['Magasin',p.store+(SADDR[p.store]?' — '+SADDR[p.store]:'')]);rows.push(['Valable',p.until?'jusqu\'au '+pd(p.until).getDate()+' '+MC[pd(p.until).getMonth()]:'date de fin à vérifier en magasin']);
+    b+='<div class="list" style="margin:6px 0 4px">'+rows.map(r=>'<div class="kv"><span>'+r[0]+'</span><b>'+esc(r[1])+'</b></div>').join('')+'</div>';
+    b+=bigBtn('ask','Quel repas avec ça ?',I_SPARK,false,' data-v="'+esc('Quel repas de la famille faire avec : '+p.product+' ('+p.store+', '+(p.price||'')+') ?')+'"')+bigBtn('promoshop','Ajouter aux courses',I_CART,true,' data-id="'+esc(id)+'"')+(p.url&&/^https:\/\//.test(p.url)?'<p class="note"><a href="'+esc(p.url)+'" target="_blank" rel="noopener" style="color:var(--acc)">Voir la source'+(p.src?' ('+esc(p.src)+')':'')+'</a></p>':'');
+    b+='<details class="edit"><summary>Modifier</summary>';}
+  if(!id||true){
   b+='<label class="lab" for="ps">Magasin</label><select class="fld" id="ps">'+Object.keys(STORES).map(s=>'<option'+(s===p.store?' selected':'')+'>'+s+'</option>').join('')+(STORES[p.store]?'':'<option selected>'+esc(p.store)+'</option>')+'</select>';
   b+='<label class="lab" for="pp">Produit</label><input class="fld" id="pp" value="'+esc(p.product)+'" placeholder="Ex. Cuisses de poulet 2,5 kg">';
   b+='<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px"><div><label class="lab" for="pr">Prix</label><input class="fld" id="pr" value="'+esc(p.price)+'" placeholder="7,99 €"></div><div><label class="lab" for="pdl">Offre</label><input class="fld" id="pdl" value="'+esc(p.deal)+'" placeholder="-30 %, 1+1…"></div></div>';
   b+='<label class="lab" for="pu">Valable jusqu\'au</label><input class="fld" id="pu" type="date" value="'+esc(p.until||'')+'">';
   b+='<div style="display:flex;justify-content:space-between;margin-top:8px">'+(id?'<button class="tl" data-a="delpromo" data-id="'+esc(id)+'" style="color:#d70015">Supprimer</button>':'<span></span>')+'<button class="tl" data-a="savepromo"'+(id?' data-id="'+esc(id)+'"':'')+'>Enregistrer</button></div>';
-  openSheet(id?esc(p.product):'Nouvelle promo',b);
+  if(id)b+='</details>';}
+  openSheet(id?'Promo':'Nouvelle promo',b);
 }
 
 /* ---------- courses / planning ---------- */
@@ -585,7 +616,7 @@ function chatHTML(){
   let h='';
   if(!ai)h+='<p class="note" style="margin-top:0">L\'assistant n\'est pas encore activé sur cette app. Il le sera dès que la clé d\'IA est ajoutée.</p>';
   if(!chat.length)return h+'<p class="note" style="margin-top:0">Écris ou dicte ta question : courses, promos, repas… Je réponds avec les promos du moment, vos plats et votre liste de courses.</p><div class="sugg">'+SUGG.map(s=>'<button data-a="sugg">'+esc(s)+'</button>').join('')+'</div>';
-  h+=chat.map(m=>m.r==='u'?'<div class="mu">'+esc(m.t)+'</div>':'<div class="ma">'+md(m.t)+'</div>').join('');
+  h+=chat.map((m,i)=>m.r==='u'?'<div class="mu">'+esc(m.t)+'</div>':'<div class="ma">'+md(m.t)+'</div>'+(m.acts||[]).map((a,j)=>a.done?'<p class="actdone">'+I_CHECK+(a.type==='courses'?'Ajouté aux courses':'Prévu dans la semaine')+'</p>':'<button class="act" data-a="doact" data-i="'+i+'" data-j="'+j+'">'+(a.type==='courses'?I_CART+'<span>Ajouter aux courses : '+esc(a.items.slice(0,4).join(', '))+(a.items.length>4?'…':'')+'</span>':I_WAND+'<span>Prévoir '+esc(a.plat)+' — '+esc(longDate(pd(a.date)))+' soir</span>')+'</button>').join('')).join('');
   if(busy==='chat')h+='<div class="ma"><span class="spin"></span></div>';
   else h+='<button class="tl" data-a="chatclear" style="margin-top:6px">Nouvelle conversation</button>';
   return h;
@@ -617,8 +648,8 @@ async function sendAsk(q){
   if(!ai){chat.push({r:'a',t:'Je ne suis pas encore activé : il manque la clé d\'IA. Dès qu\'elle est ajoutée, je pourrai répondre à cette question.'});saveChat();refreshChat();return}
   busy='chat';refreshChat();
   const hist=chat.slice(-8).map(m=>(m.r==='u'?'Famille : ':'Assistant : ')+m.t).join('\n');
-  const prompt='Tu es l\'assistant courses et repas d\'une famille marocaine qui habite Herstal (Liège, Belgique), dans l\'app « Nos repas ». Réponds en français simple, court et pratique (12 lignes maximum, listes à puces si utile, pas d\'emoji, pas de titres).\nRègles :\n- Pour les prix, utilise d\'abord les promotions ci-dessous : ce sont les seuls prix sûrs ; cite le magasin et le prix.\n- Pour un produit sans promo connue, dis-le franchement et conseille où il est en général le moins cher près de Herstal (discount Aldi, Lidl, Colruyt, Okay ; boucherie halal ou supermarché oriental comme Alibaba, Luxo, TAAJ, Ozer, Serdar pour la viande, les épices, la semoule et les légumes), sans inventer de prix.\n- Pour « le panier le moins cher », regroupe les produits par magasin, donne le prix connu de chacun et un total seulement avec les prix connus ; limite le nombre de magasins à 2 ou 3 si l\'écart est faible.\n- Pour les repas, propose d\'abord les plats de la famille qui profitent des promos, puis éventuellement une idée nouvelle ; dis quels ingrédients sont en promo et où.\n- Pas de porc ni d\'alcool.\nDate du jour : '+today()+'.\n\n'+buildCtx()+'\n\nCONVERSATION :\n'+hist+'\nAssistant :';
-  try{chat.push({r:'a',t:await askText(prompt)||'Je n\'ai pas pu répondre, réessaie.'})}
+  const prompt='Tu es l\'assistant courses et repas d\'une famille marocaine qui habite Herstal (Liège, Belgique), dans l\'app « Nos repas ». Réponds en français simple, court et pratique (12 lignes maximum, listes à puces si utile, pas d\'emoji, pas de titres).\nRègles :\n- Pour les prix, utilise d\'abord les promotions ci-dessous : ce sont les seuls prix sûrs ; cite le magasin et le prix.\n- Pour un produit sans promo connue, dis-le franchement et conseille où il est en général le moins cher près de Herstal (discount Aldi, Lidl, Colruyt, Okay ; boucherie halal ou supermarché oriental comme Alibaba, Luxo, TAAJ, Ozer, Serdar pour la viande, les épices, la semoule et les légumes), sans inventer de prix.\n- Pour « le panier le moins cher », regroupe les produits par magasin, donne le prix connu de chacun et un total seulement avec les prix connus ; limite le nombre de magasins à 2 ou 3 si l\'écart est faible.\n- Pour les repas, propose d\'abord les plats de la famille qui profitent des promos, puis éventuellement une idée nouvelle ; dis quels ingrédients sont en promo et où.\n- Pas de porc ni d\'alcool.\n- Tu es un agent : quand c\'est utile, propose des actions que la famille pourra valider d\'un clic. Mets-les tout à la fin, sur une seule ligne, sous la forme <actions>[...]</actions> avec un tableau JSON d\'objets : {"type":"courses","items":["Pommes de terre (Lidl)","Semoule"]} pour ajouter à la liste de courses, et {"type":"planning","date":"AAAA-MM-JJ","plat":"Nom du plat"} pour prévoir un plat un soir. N\'en mets pas si ce n\'est pas utile. N\'en parle pas dans le texte.\nDate du jour : '+today()+' ('+JOURS[(new Date().getDay()+6)%7]+').\n\n'+buildCtx()+'\n\nCONVERSATION :\n'+hist+'\nAssistant :';
+  try{let t=await askText(prompt)||'Je n\'ai pas pu répondre, réessaie.';let acts=[];const m=t.match(/<actions>([\s\S]*?)<\/actions>/i);if(m){try{acts=JSON.parse(m[1]).filter(a=>a&&(a.type==='courses'&&Array.isArray(a.items)&&a.items.length||a.type==='planning'&&a.plat&&/^\d{4}-\d{2}-\d{2}$/.test(a.date||''))).slice(0,4)}catch(x){}t=t.replace(m[0],'').trim()}chat.push({r:'a',t,acts})}
   catch(e){chat.push({r:'a',t:e&&e.code==='not_configured'?'Je ne suis pas encore activé : il manque la clé d\'IA.':e&&e.code==='rate_limited'?'Trop de questions aujourd\'hui, réessaie demain.':e&&e.code==='network'?'Pas de connexion, réessaie.':'Je n\'ai pas pu répondre, réessaie.'})}
   busy='';saveChat();refreshChat();
 }
@@ -630,6 +661,7 @@ document.addEventListener('click',async e=>{
   if(a==='ask')return sheetAsk(el.dataset.v||'');
   if(a==='sugg')return sendAsk(el.textContent);
   if(a==='chatclear'){chat=[];saveChat();return refreshChat()}
+  if(a==='doact'){const m=chat[+el.dataset.i],ac=m&&m.acts&&m.acts[+el.dataset.j];if(!ac||ac.done)return;if(ac.type==='courses'){let n=0;for(const it of ac.items)if(await addShop(String(it).slice(0,60),'Conseil de l\'assistant'))n++;toast(n+' article'+(n>1?'s':'')+' ajouté'+(n>1?'s':'')+' aux courses')}else{let id=dishByName(ac.plat);if(!id){id=uid();await put('dishes',id,{name:cap(String(ac.plat)),cat:'autre',ing:[],by:me,ts:Date.now(),idee:true})}await put('plan',ac.date+'_soir',{date:ac.date,slot:'soir',dish:id,name:S.dishes[id].name,by:me,ts:Date.now()});toast(S.dishes[id].name+' prévu')}ac.done=true;saveChat();return refreshChat()}
   if(a==='settings')return sheetSettings();
   if(a==='midi'){showMidi=el.dataset.v==='1';try{localStorage.setItem('repas-midi',showMidi?'1':'0')}catch(x){}render();return sheetSettings()}
   if(a==='pick')return sheetPick(el.dataset.d,el.dataset.s,el.dataset.m);
