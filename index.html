@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -324,6 +325,22 @@ async function init(){
   await pull();
   fetch(CFG.url+'/functions/v1/repas-ai',{headers:{apikey:CFG.key,authorization:'Bearer '+CFG.key}}).then(r=>r.json()).then(j=>{ai=!!(j&&j.ready);aiImg=ai;render()}).catch(()=>{});
   setInterval(()=>{if(document.visibilityState==='visible'&&!$('#sh').classList.contains('on'))pull()},20000);
+  /* mise à jour automatique de l'app : compare la version en ligne à celle-ci */
+  const APPV='20261211141211';
+  async function checkVersion(){
+    try{
+      const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+      const v=(await r.text()).trim();if(!v||v===APPV)return;
+      if(sessionStorage.getItem('repas-v')===v)return;
+      if($('#sh').classList.contains('on'))return;
+      sessionStorage.setItem('repas-v',v);
+      const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u.href);
+    }catch(e){}
+  }
+  checkVersion();setInterval(()=>{if(document.visibilityState==='visible')checkVersion()},60000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
+  window.addEventListener('pageshow',e=>{if(e.persisted){pull();checkVersion()}});
+  window.addEventListener('focus',()=>{pull();checkVersion()});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});
   window.addEventListener('online',()=>pull());
 }
