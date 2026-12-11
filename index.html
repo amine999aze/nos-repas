@@ -216,6 +216,10 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 .chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;display:flex;align-items:center;gap:7px;white-space:nowrap;padding:9px 15px;border-radius:20px;font-size:15px;font-weight:600;background:var(--bg2);min-height:40px}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chips button b{font-size:13px;font-weight:600;opacity:.5}
+.chips button.off{color:var(--ink2,#8e8e93)}.chips button.off i{opacity:.45}
+.chips button.off[aria-pressed=true]{color:var(--bg)}
+.nostore{text-align:center;padding:30px 24px 10px}.nostore>:first-child{display:block;margin:0 auto;opacity:.55}.nostore .n{font-size:19px;font-weight:700;margin:12px 0 6px}.nostore .m{font-size:15px;line-height:1.45;color:var(--ink2,#8e8e93)}
 .pc{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:800;font-size:17px;letter-spacing:-.03em;background:var(--acc2);color:var(--acc)}
 .pc.hot{background:#d8261c;color:#fff}
 .pc.low{background:var(--bg2);color:var(--ink2)}
@@ -282,6 +286,8 @@ const longDate=d=>JOURS[(d.getDay()+6)%7]+' '+d.getDate()+' '+MOIS[d.getMonth()]
 const SLOTS=[['midi','Midi'],['soir','Soir']];
 const CAT={tajine:'Tajines',couscous:'Couscous & semoule',viande:'Viandes & volailles',poisson:'Poissons',soupe:'Soupes & légumineuses',salade:'Salades & entrées',feculent:'Pâtes, riz & gratins',pain:'Pains & feuilletés',autre:'Autres'};
 const STORES={Colruyt:'#e05a1b',Lidl:'#0050aa',Aldi:'#1c2f6e',Delhaize:'#d4162c',Carrefour:'#1e5bc6',Intermarché:'#d2232a',Luxo:'#b08a2e',TAAJ:'#0f7a5c','Boucherie Deniz':'#a3271f','Halal Centrum':'#2f6b3a','Afghane Boucherie':'#7a2d52','H-food':'#e0a100',Alibaba:'#e25a12',Cora:'#c8102e','Ali Baba Halal':'#9c2f2f','Al Itihad':'#5a3e8c','Maison Boushaba':'#7b1e1e',"Marché d'Orient":'#b5651d',Serdar:'#c2185b',Okay:'#e4002b',Action:'#00539f',Ozer:'#2e7d32',Boucherie:'#8a3a1a',Autre:'#8e8e93'};
+const FBS=['Luxo','TAAJ','Boucherie Deniz','Halal Centrum','Afghane Boucherie','H-food','Ali Baba Halal','Al Itihad','Maison Boushaba',"Marché d'Orient",'Serdar'];
+const FOLLOW=['Lidl','Aldi','Colruyt','Delhaize','Carrefour','Okay','Intermarché','Action','Alibaba','Ozer',...FBS];
 const SADDR={Luxo:'Av. de Lille 2, Liège',TAAJ:'Rue Chaffette 2, Chênée','Boucherie Deniz':'Rue du Grand Puits 89, Herstal','Halal Centrum':'Rue du Moulin 246, Liège',Alibaba:'Rue du Moulin 246, Liège','Afghane Boucherie':'Rue Vinâve 3, Grivegnée',Serdar:'Rue Vinâve 3, Grivegnée','H-food':'Rue Haute Claire 14B, Herstal','Ali Baba Halal':'Pl. Jean Jaurès 33, Herstal','Al Itihad':'Rue du Moulin 8, Liège','Maison Boushaba':'Rue St-Éloi 2, Liège',"Marché d'Orient":'Rue Grétry 12, Liège',Ozer:'Av. de la Croix Rouge 208, Liège',Okay:'Rue Émile Muraille 283, Herstal'};
 const SPICES=['cumin','cannelle','paprika','safran','gingembre','ras el hanout','fenugrec','sel','poivre','sucre glace','levure'];
 const ILL=['fruit','legume','laitier','epicerie'];
@@ -452,12 +458,13 @@ function vPromos(){
   const top=ps.filter(p=>p.pct).slice(0,8);
   if(top.length)h+='<p class="lab" style="margin-top:0">Les meilleures affaires</p><div class="deals" role="list">'+top.map(p=>'<button class="deal" role="listitem" data-a="promo" data-id="'+esc(p.id)+'"><span class="dpct'+(p.pct>=35?' hot':'')+'">-'+p.pct+'<small>%</small></span>'+pvis(p,96)+'<span class="dname">'+esc(p.product)+'</span><span class="dprice">'+esc(p.price||'')+(p.old?'<s>'+euro(p.old)+'</s>':'')+'</span><span class="dstore"><i style="background:'+(STORES[p.store]||STORES.Autre)+'"></i>'+esc(p.store)+'</span></button>').join('')+'</div>';
   h+=bigBtn('ask','Demander à l\'assistant',I_SPARK,false,' data-v="Quel repas faire cette semaine avec les promos ?"');
-  const stores=[...new Set(ps.map(p=>p.store))].sort();
-  if(stores.length>1)h+='<div class="chips">'+['all',...stores].map(s=>'<button data-a="pstore" data-v="'+esc(s)+'" aria-pressed="'+(promoStore===s)+'">'+(s==='all'?'Tous':'<i style="background:'+(STORES[s]||STORES.Autre)+'"></i>'+esc(s))+'</button>').join('')+'</div>';
+  const cnt={};ps.forEach(p=>cnt[p.store]=(cnt[p.store]||0)+1);
+  const withP=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b)),without=FOLLOW.filter(s=>!cnt[s]);
+  h+='<div class="chips">'+['all',...withP,...without].map(s=>'<button data-a="pstore" data-v="'+esc(s)+'" aria-pressed="'+(promoStore===s)+'"'+(s!=='all'&&!cnt[s]?' class="off"':'')+'>'+(s==='all'?'Tous':'<i style="background:'+(STORES[s]||STORES.Autre)+'"></i>'+esc(s)+'<b>'+(cnt[s]||0)+'</b>')+'</button>').join('')+'</div>';
   const list=ps.filter(p=>promoStore==='all'||p.store===promoStore);const day=Date.now()-864e5;const fresh=ps.filter(p=>p.ts>day&&p.auto).length<ps.length/2;const MC=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
-  h+=list.length?'<div class="list">'+list.map(p=>'<button class="row prow" data-a="promo" data-id="'+esc(p.id)+'">'+'<span class="pvwrap">'+pvis(p,60)+(p.pct?'<span class="pc'+(p.pct>=35?' hot':p.pct<15?' low':'')+'">-'+p.pct+'%</span>':'')+'</span>'+'<span class="t"><span class="n">'+esc(p.product)+(fresh&&p.ts>day&&p.auto?'<span class="new">Nouveau</span>':'')+'</span>'+(p.info?'<span class="m" style="color:var(--ink)">'+esc(p.info)+'</span>':'')+'<span class="m"><i class="sd" style="background:'+(STORES[p.store]||STORES.Autre)+'"></i>'+esc(p.store)+' · '+(p.until?'jusqu\'au '+pd(p.until).getDate()+' '+MC[pd(p.until).getMonth()]:'date à vérifier')+'</span></span><span class="pr">'+esc(p.price||'')+(p.old?'<s>'+euro(p.old)+'</s>':p.deal&&!/^-?\s*\d+\s*%/.test(p.deal)?'<small>'+esc(p.deal.replace(/\s*\(au lieu de[^)]*\)/,''))+'</small>':'')+'</span></button>').join('')+'</div>':'<p class="empty">Aucune promo en cours pour l\'instant.</p>';
+  h+=list.length?'<div class="list">'+list.map(p=>'<button class="row prow" data-a="promo" data-id="'+esc(p.id)+'">'+'<span class="pvwrap">'+pvis(p,60)+(p.pct?'<span class="pc'+(p.pct>=35?' hot':p.pct<15?' low':'')+'">-'+p.pct+'%</span>':'')+'</span>'+'<span class="t"><span class="n">'+esc(p.product)+(fresh&&p.ts>day&&p.auto?'<span class="new">Nouveau</span>':'')+'</span>'+(p.info?'<span class="m" style="color:var(--ink)">'+esc(p.info)+'</span>':'')+'<span class="m"><i class="sd" style="background:'+(STORES[p.store]||STORES.Autre)+'"></i>'+esc(p.store)+' · '+(p.until?'jusqu\'au '+pd(p.until).getDate()+' '+MC[pd(p.until).getMonth()]:'date à vérifier')+'</span></span><span class="pr">'+esc(p.price||'')+(p.old?'<s>'+euro(p.old)+'</s>':p.deal&&!/^-?\s*\d+\s*%/.test(p.deal)?'<small>'+esc(p.deal.replace(/\s*\(au lieu de[^)]*\)/,''))+'</small>':'')+'</span></button>').join('')+'</div>':promoStore!=='all'?'<div class="nostore">'+glyph('epicerie',56)+'<p class="n">Pas de promo en ce moment chez '+esc(promoStore)+'</p><p class="m">'+(FBS.includes(promoStore)?'Leur page Facebook est lue 3 fois par jour (6 h, midi et 17 h).':'Leur folder est vérifié 2 fois par jour (6 h 41 et 18 h 41).')+' Dès qu\'ils publient une promo, elle apparaît ici.'+(SADDR[promoStore]?'<br>'+esc(SADDR[promoStore]):'')+'</p></div>':'<p class="empty">Aucune promo en cours pour l\'instant.</p>';
   if(exp>0)h+='<button class="tl" data-a="cleanpromos" style="margin-top:8px">Effacer les promos expirées</button>';
-  h+='<p class="note">Cherchées automatiquement deux fois par jour dans les magasins autour de Herstal. Vérifie toujours le prix en magasin.</p>';
+  h+='<p class="note">Supermarchés vérifiés 2 fois par jour, pages Facebook des boucheries et épiceries 3 fois par jour. Vérifie toujours le prix en magasin.</p>';
   return h;
 }
 
@@ -684,7 +691,7 @@ document.addEventListener('click',async e=>{
   if(a==='bought'){const x=S.shop[id];if(!x)return;el.querySelector('.chk').classList.add('on');setTimeout(async()=>{if(x.staple)await put('shop',id,{...x,need:false});else await del('shop',id)},220);return}
   if(a==='out'){const x=S.shop[id];await put('shop',id,{...x,need:true,ts:Date.now()});return toast(x.name+' → courses')}
   if(a==='copyshop'){const t='Courses :\n'+Object.values(S.shop).filter(x=>x.need).map(x=>'- '+x.name).join('\n');try{await navigator.clipboard.writeText(t);toast('Liste copiée — colle-la dans WhatsApp')}catch(x){toast('Copie impossible sur cet appareil')}return}
-  if(a==='pstore'){promoStore=el.dataset.v;return render()}
+  if(a==='pstore'){promoStore=el.dataset.v;render();const c=document.querySelector('.chips [aria-pressed=true]');if(c)c.scrollIntoView({inline:'center',block:'nearest'});return}
   if(a==='newpromo')return sheetPromo(null);
   if(a==='promo')return sheetPromo(id);
   if(a==='savepromo'){const pr=$('#pp').value.trim();if(!pr)return toast('Indique le produit');await put('promos',id||uid(),{...(id?S.promos[id]:{by:me}),store:$('#ps').value,product:pr,price:$('#pr').value.trim(),deal:$('#pdl').value.trim(),until:$('#pu').value||null,ts:Date.now()});closeSheet();return toast('Promo enregistrée')}
