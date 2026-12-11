@@ -250,7 +250,7 @@ const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','
 const longDate=d=>JOURS[(d.getDay()+6)%7]+' '+d.getDate()+' '+MOIS[d.getMonth()];
 const SLOTS=[['midi','Midi'],['soir','Soir']];
 const CAT={tajine:'Tajines',couscous:'Couscous & semoule',viande:'Viandes & volailles',poisson:'Poissons',soupe:'Soupes & légumineuses',salade:'Salades & entrées',feculent:'Pâtes, riz & gratins',pain:'Pains & feuilletés',autre:'Autres'};
-const STORES={Colruyt:'#e05a1b',Lidl:'#0050aa',Aldi:'#1c2f6e',Delhaize:'#d4162c',Carrefour:'#1e5bc6',Intermarché:'#d2232a',Luxo:'#b08a2e',TAAJ:'#0f7a5c','Boucherie Deniz':'#a3271f','Halal Centrum':'#2f6b3a','Afghane Boucherie':'#7a2d52','H-food':'#e0a100',Alibaba:'#e25a12',Cora:'#c8102e',Boucherie:'#8a3a1a',Autre:'#8e8e93'};
+const STORES={Colruyt:'#e05a1b',Lidl:'#0050aa',Aldi:'#1c2f6e',Delhaize:'#d4162c',Carrefour:'#1e5bc6',Intermarché:'#d2232a',Luxo:'#b08a2e',TAAJ:'#0f7a5c','Boucherie Deniz':'#a3271f','Halal Centrum':'#2f6b3a','Afghane Boucherie':'#7a2d52','H-food':'#e0a100',Alibaba:'#e25a12',Cora:'#c8102e','Ali Baba Halal':'#9c2f2f','Al Itihad':'#5a3e8c','Maison Boushaba':'#7b1e1e',"Marché d'Orient":'#b5651d',Serdar:'#c2185b',Okay:'#e4002b',Action:'#00539f',Ozer:'#2e7d32',Boucherie:'#8a3a1a',Autre:'#8e8e93'};
 const SPICES=['cumin','cannelle','paprika','safran','gingembre','ras el hanout','fenugrec','sel','poivre','sucre glace','levure'];
 const ILL=['fruit','legume','laitier','epicerie'];
 const glyph=(cat,s)=>{s=s||48;return '<svg class="il" width="'+s+'" height="'+s+'" viewBox="0 0 64 64" aria-hidden="true"><use href="#il-'+(CAT[cat]||ILL.includes(cat)?cat:'autre')+'"/></svg>'};
