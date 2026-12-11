@@ -220,6 +220,12 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 .pc.hot{background:#d8261c;color:#fff}
 .pc.low{background:var(--bg2);color:var(--ink2)}
 .prow .pr{font-size:19px}
+.pimg{position:relative;display:grid;place-items:center;flex:none}
+.pimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;border-radius:14px}
+.deal .pimg{align-self:center;margin:8px 0 2px}
+.pvwrap{position:relative;flex:none;width:64px;display:grid;place-items:center}
+.pvwrap .pc{position:absolute;right:-8px;bottom:-6px;width:auto;height:auto;padding:3px 7px;border-radius:10px;font-size:13.5px;box-shadow:0 0 0 2.5px var(--bg)}
+.pvwrap .pc{background:var(--acc);color:#fff}.pvwrap .pc.hot{background:#d8261c}.pvwrap .pc.low{background:var(--ink2);color:var(--bg)}
 </style>
 <div class="ov" id="ov"></div>
 <section class="sh" id="sh" role="dialog" aria-modal="true"></section>
@@ -402,17 +408,18 @@ function pinfo(p){
   return {pct,old,cat}
 }
 let promoStore='all';
+const pvis=(p,size)=>{const il=glyph(p.cat,size);if(!(p.img&&/^https:\/\//.test(p.img)))return il;return '<span class="pimg" style="width:'+size+'px;height:'+size+'px">'+il+'<img src="'+esc(p.img)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span>'};
 function vPromos(){
   const ps=activePromos().map(p=>({...p,...pinfo(p)})),exp=Object.keys(S.promos).length-ps.length,meta=S.meta.promos;
   ps.sort((a,b)=>(b.pct||0)-(a.pct||0));
   let h=header('Promos',meta&&meta.label?'Mises à jour '+esc(meta.label):ps.length+' promos en cours','<button class="ib" data-a="newpromo" aria-label="Ajouter une promo">'+I_PLUS+'</button>');
   const top=ps.filter(p=>p.pct).slice(0,8);
-  if(top.length)h+='<p class="lab" style="margin-top:0">Les meilleures affaires</p><div class="deals" role="list">'+top.map(p=>'<button class="deal" role="listitem" data-a="promo" data-id="'+esc(p.id)+'"><span class="dpct'+(p.pct>=35?' hot':'')+'">-'+p.pct+'<small>%</small></span>'+glyph(p.cat,78)+'<span class="dname">'+esc(p.product)+'</span><span class="dprice">'+esc(p.price||'')+(p.old?'<s>'+euro(p.old)+'</s>':'')+'</span><span class="dstore"><i style="background:'+(STORES[p.store]||STORES.Autre)+'"></i>'+esc(p.store)+'</span></button>').join('')+'</div>';
+  if(top.length)h+='<p class="lab" style="margin-top:0">Les meilleures affaires</p><div class="deals" role="list">'+top.map(p=>'<button class="deal" role="listitem" data-a="promo" data-id="'+esc(p.id)+'"><span class="dpct'+(p.pct>=35?' hot':'')+'">-'+p.pct+'<small>%</small></span>'+pvis(p,96)+'<span class="dname">'+esc(p.product)+'</span><span class="dprice">'+esc(p.price||'')+(p.old?'<s>'+euro(p.old)+'</s>':'')+'</span><span class="dstore"><i style="background:'+(STORES[p.store]||STORES.Autre)+'"></i>'+esc(p.store)+'</span></button>').join('')+'</div>';
   if(ai)h+=bigBtn('promomenu',busy==='menu'?'Je cherche…':'Que cuisiner avec ça ?',busy==='menu'?'<span class="spin" style="border-color:rgba(255,255,255,.3);border-top-color:#fff"></span>':I_IDEA);
   const stores=[...new Set(ps.map(p=>p.store))].sort();
   if(stores.length>1)h+='<div class="chips">'+['all',...stores].map(s=>'<button data-a="pstore" data-v="'+esc(s)+'" aria-pressed="'+(promoStore===s)+'">'+(s==='all'?'Tous':'<i style="background:'+(STORES[s]||STORES.Autre)+'"></i>'+esc(s))+'</button>').join('')+'</div>';
   const list=ps.filter(p=>promoStore==='all'||p.store===promoStore);const day=Date.now()-864e5;const fresh=ps.filter(p=>p.ts>day&&p.auto).length<ps.length/2;const MC=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
-  h+=list.length?'<div class="list">'+list.map(p=>'<button class="row prow" data-a="promo" data-id="'+esc(p.id)+'">'+(p.pct?'<span class="pc'+(p.pct>=35?' hot':p.pct<15?' low':'')+'">-'+p.pct+'%</span>':glyph(p.cat,48))+'<span class="t"><span class="n">'+esc(p.product)+(fresh&&p.ts>day&&p.auto?'<span class="new">Nouveau</span>':'')+'</span><span class="m"><i class="sd" style="background:'+(STORES[p.store]||STORES.Autre)+'"></i>'+esc(p.store)+' · '+(p.until?'jusqu\'au '+pd(p.until).getDate()+' '+MC[pd(p.until).getMonth()]:'date à vérifier')+'</span></span><span class="pr">'+esc(p.price||'')+(p.old?'<s>'+euro(p.old)+'</s>':p.deal&&!/^-?\s*\d+\s*%/.test(p.deal)?'<small>'+esc(p.deal.replace(/\s*\(au lieu de[^)]*\)/,''))+'</small>':'')+'</span></button>').join('')+'</div>':'<p class="empty">Aucune promo en cours pour l\'instant.</p>';
+  h+=list.length?'<div class="list">'+list.map(p=>'<button class="row prow" data-a="promo" data-id="'+esc(p.id)+'">'+'<span class="pvwrap">'+pvis(p,60)+(p.pct?'<span class="pc'+(p.pct>=35?' hot':p.pct<15?' low':'')+'">-'+p.pct+'%</span>':'')+'</span>'+'<span class="t"><span class="n">'+esc(p.product)+(fresh&&p.ts>day&&p.auto?'<span class="new">Nouveau</span>':'')+'</span><span class="m"><i class="sd" style="background:'+(STORES[p.store]||STORES.Autre)+'"></i>'+esc(p.store)+' · '+(p.until?'jusqu\'au '+pd(p.until).getDate()+' '+MC[pd(p.until).getMonth()]:'date à vérifier')+'</span></span><span class="pr">'+esc(p.price||'')+(p.old?'<s>'+euro(p.old)+'</s>':p.deal&&!/^-?\s*\d+\s*%/.test(p.deal)?'<small>'+esc(p.deal.replace(/\s*\(au lieu de[^)]*\)/,''))+'</small>':'')+'</span></button>').join('')+'</div>':'<p class="empty">Aucune promo en cours pour l\'instant.</p>';
   if(exp>0)h+='<button class="tl" data-a="cleanpromos" style="margin-top:8px">Effacer les promos expirées</button>';
   h+='<p class="note">Cherchées automatiquement deux fois par jour dans les magasins autour de Herstal. Vérifie toujours le prix en magasin.</p>';
   return h;
@@ -473,6 +480,7 @@ function sheetSettings(){
 function sheetPromo(id){
   const p=id?S.promos[id]:{store:'Colruyt',product:'',price:'',deal:'',until:''};
   let b='';
+  if(id){const pi={...p,...pinfo(p)};b+='<div class="center" style="margin:4px 0 8px">'+pvis(pi,150)+(pi.pct?'<p class="hname" style="color:var(--acc);margin:8px 0 0">-'+pi.pct+' %</p>':'')+'<p style="margin:2px 0 0;font-size:22px;font-weight:800">'+esc(p.price||'')+(pi.old?' <s style="font-size:15px;font-weight:500;color:var(--ink2)">'+euro(pi.old)+'</s>':'')+'</p><p class="note" style="margin-top:2px">'+esc(p.store)+(p.deal?' · '+esc(p.deal):'')+'</p></div>'}
   if(id)b+=(ai?bigBtn('promoidea','Quel plat avec cette promo ?',I_IDEA,false,' data-id="'+esc(id)+'"'):'')+bigBtn('promoshop','Ajouter aux courses',I_CART,true,' data-id="'+esc(id)+'"')+(p.url&&/^https:\/\//.test(p.url)?'<p class="note"><a href="'+esc(p.url)+'" target="_blank" rel="noopener" style="color:var(--acc)">Voir la source'+(p.src?' ('+esc(p.src)+')':'')+'</a></p>':'');
   b+='<label class="lab" for="ps">Magasin</label><select class="fld" id="ps">'+Object.keys(STORES).map(s=>'<option'+(s===p.store?' selected':'')+'>'+s+'</option>').join('')+(STORES[p.store]?'':'<option selected>'+esc(p.store)+'</option>')+'</select>';
   b+='<label class="lab" for="pp">Produit</label><input class="fld" id="pp" value="'+esc(p.product)+'" placeholder="Ex. Cuisses de poulet 2,5 kg">';
